@@ -14,6 +14,50 @@ import javax.imageio.ImageIO
 import kotlin.test.*
 
 class LobbyBannersTest {
+    @Test fun `Chambers replacement leaves Cerberus Kraken and unrelated archives byte identical`() {
+        val temporary = Files.createTempDirectory("drynor-chambers-banner-test-")
+        try {
+            val packed = temporary.resolve("cache")
+            val original = LobbyBanners.encode(png(temporary.resolve("original.png"), 0xff663311.toInt()))
+            val chambers = png(temporary.resolve("chambers.png"), 0xff336633.toInt())
+            FileStore.create(packed.toFile(), 9).use { store ->
+                for (index in 0 until 9) {
+                    val table = ReferenceTable(named = true, whirlpool = true)
+                    for (id in if (index == Index.GRAPHICS) LobbyBanners.ids + 42 else listOf(1)) {
+                        val container = Container.compress(original, Compression.GZIP, 20)
+                        val bytes = container.encode()
+                        store.write(index, id, bytes)
+                        table.archiveOrCreate(id).also {
+                            it.nameHash = 100 + id
+                            it.version = 20
+                            it.crc = CRC.calculate(bytes, 0, bytes.size - 2)
+                            it.whirlpool = container.whirlpool()
+                            it.files.add(FileEntry(0, 200 + id))
+                        }
+                    }
+                    store.write(255, index, Container.compress(table.encode(), Compression.GZIP, null).encode())
+                }
+            }
+            val retained = FileCache(packed.toString(), writable = false).use { cache ->
+                (LobbyBanners.ids - LobbyBanners.chambersIds + 42).associateWith {
+                    requireNotNull(cache.container(Index.GRAPHICS, it))
+                }
+            }
+            val report = temporary.resolve("apply.json")
+            LobbyBanners.runChambers(listOf("apply", packed.toString(), chambers.toString(), report.toString()))
+            FileCache(packed.toString(), writable = false).use { cache ->
+                for ((id, container) in retained) assertContentEquals(container, cache.container(Index.GRAPHICS, id))
+                for (id in LobbyBanners.chambersIds) {
+                    assertContentEquals(LobbyBanners.encode(chambers), cache.data(Index.GRAPHICS, id, 0))
+                    assertEquals(21, cache.referenceTable(Index.GRAPHICS)!!.archive(id)!!.version)
+                }
+            }
+            val result = Json.parseToJsonElement(Files.readString(report)).jsonObject
+            assertEquals(result["unaffectedSignatureBefore"], result["unaffectedSignatureAfter"])
+            assertEquals("applied-readback-verified", result["status"]!!.jsonPrimitive.content)
+        } finally { remove(temporary) }
+    }
+
     @Test fun `opaque black receives nonzero palette index and remains opaque after native decoding`() {
         val temporary = Files.createTempDirectory("lobby-banners-test-")
         try {

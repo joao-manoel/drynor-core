@@ -18,9 +18,10 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import javax.imageio.ImageIO
 
-/** Offline bounded replacement; caller stops readers and creates one canonical-cache rollback first. */
+/** Offline bounded replacement; stop readers and retain the affected source assets in Git first. */
 object LobbyBanners {
     internal val ids = listOf(11910, 11955, 11956, 11957, 11958)
+    internal val chambersIds = listOf(11955, 11958)
     internal const val WIDTH = 589
     internal const val HEIGHT = 127
 
@@ -28,21 +29,32 @@ object LobbyBanners {
         require(args.size == 5 && args[0] in listOf("audit", "apply")) {
             "cache lobby-banners <audit|apply> <packed-cache> <cerberus.png> <kraken.png> <report.json>"
         }
-        val apply = args[0] == "apply"
-        val packed = Path.of(args[1]).toRealPath()
         val cerberus = Path.of(args[2]).toRealPath()
         val kraken = Path.of(args[3]).toRealPath()
-        val report = Path.of(args[4]).toAbsolutePath().normalize()
+        replace(args[0] == "apply", Path.of(args[1]).toRealPath(),
+            mapOf("cerberus" to cerberus, "kraken" to kraken),
+            ids.associateWith { if (it == 11910 || it == 11957) "kraken" else "cerberus" }, Path.of(args[4]))
+    }
+
+    fun runChambers(args: List<String>) {
+        require(args.size == 4 && args[0] in listOf("audit", "apply")) {
+            "cache lobby-cox-banner <audit|apply> <packed-cache> <chambers.png> <report.json>"
+        }
+        replace(args[0] == "apply", Path.of(args[1]).toRealPath(),
+            mapOf("chambers" to Path.of(args[2]).toRealPath()), chambersIds.associateWith { "chambers" }, Path.of(args[3]))
+    }
+
+    private fun replace(apply: Boolean, packed: Path, images: Map<String, Path>, names: Map<Int, String>, reportPath: Path) {
+        val report = reportPath.toAbsolutePath().normalize()
         require(!Files.exists(report)) { "Refusing to overwrite an existing report: $report" }
         require(!report.startsWith(packed)) { "Report must be outside the packed cache" }
-        val images = mapOf("cerberus" to cerberus, "kraken" to kraken)
         val encoded = images.mapValues { (_, path) -> encode(path) }
-        val names = ids.associateWith { if (it == 11910 || it == 11957) "kraken" else "cerberus" }
-        val assets = ids.map { InfernoAssetWriter.Asset(Index.GRAPHICS, it, 0, encoded.getValue(names.getValue(it)), true) }
+        val selectedIds = names.keys
+        val assets = selectedIds.map { InfernoAssetWriter.Asset(Index.GRAPHICS, it, 0, encoded.getValue(names.getValue(it)), true) }
         val before = snapshot(packed)
         val originalTable = FileCache(packed.toString(), writable = false).use { cache ->
             val table = requireNotNull(cache.referenceTable(Index.GRAPHICS))
-            for (id in ids) {
+            for (id in selectedIds) {
                 val entry = requireNotNull(table.archive(id)) { "Missing banner $id" }
                 require(entry.fileIds.contentEquals(intArrayOf(0))) { "Unexpected files in banner $id" }
                 validateShape(id, requireNotNull(cache.data(Index.GRAPHICS, id, 0)))
@@ -68,10 +80,10 @@ object LobbyBanners {
             }
         }
         val after = snapshot(packed)
-        val affected = ids.map { "${Index.GRAPHICS}/$it" }.toSet() + "255/${Index.GRAPHICS}"
+        val affected = selectedIds.map { "${Index.GRAPHICS}/$it" }.toSet() + "255/${Index.GRAPHICS}"
         val unchangedBefore = before.filterKeys { it !in affected }
         val unchangedAfter = after.filterKeys { it !in affected }
-        check(unchangedBefore == unchangedAfter) { "Unaffected cache containers changed; restore rollback backup before restarting" }
+        check(unchangedBefore == unchangedAfter) { "Unaffected cache containers changed; restore the recorded Git baseline before restarting" }
         val changes = (before.keys + after.keys).filter { before[it] != after[it] }.sorted()
         check(if (apply) changes.toSet() == affected else changes.isEmpty()) { "Unexpected changed-container set: $changes" }
         val body = buildJsonObject {
@@ -92,7 +104,7 @@ object LobbyBanners {
         }
         Files.createDirectories(report.parent)
         Files.writeString(report, Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), body))
-        println("Lobby banners ${if (apply) "applied and verified" else "audited"}: five sprites, ${unchangedBefore.size} unaffected containers unchanged. $report")
+        println("Lobby banners ${if (apply) "applied and verified" else "audited"}: ${selectedIds.size} sprites, ${unchangedBefore.size} unaffected containers unchanged. $report")
     }
 
     internal fun encode(path: Path): ByteArray {
