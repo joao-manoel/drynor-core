@@ -45,6 +45,25 @@ class ZulrahAnimationAssetsTest {
     }
 
     @Test
+    fun explicitlyApprovedZeroOnlyEquipmentHideSurvivesNativeEncoding() {
+        val zeroHide = sequence.dropLast(1).toByteArray() + byteArrayOf(6, 0, 0, 7, 0, 0, 0)
+        assertFailsWith<IllegalArgumentException> {
+            ZulrahAnimationAssets.plan(source(seq = zeroHide), cache(emptyMap()), setOf(20001))
+        }
+        val plan = ZulrahAnimationAssets.plan(source(seq = zeroHide), cache(emptyMap()), setOf(20001),
+            equipmentOverrides = mapOf(20001 to emptyMap()))
+        val definition = AnimationDefinition(plan.sequenceMap.getValue(20001))
+        AnimationDecoder().readLoop(definition, BufferReader(plan.assets.single { it.index == Index.ANIMATIONS }.bytes))
+        assertEquals(65535, definition.leftHandItem)
+        assertEquals(65535, definition.rightHandItem)
+        val foreign = sequence.dropLast(1).toByteArray() + byteArrayOf(6, 0, 1, 0)
+        assertFailsWith<IllegalArgumentException> {
+            ZulrahAnimationAssets.plan(source(seq = foreign), cache(emptyMap()), setOf(20001),
+                equipmentOverrides = mapOf(20001 to emptyMap()))
+        }
+    }
+
+    @Test
     fun nativeZeroBaseAndForeignEquipmentFailBeforeProducingPartialAssets() {
         assertFailsWith<IllegalArgumentException> {
             ZulrahAnimationAssets.plan(source(byteArrayOf(0, 0, 1, 1, 63)), cache(emptyMap()), setOf(20001))

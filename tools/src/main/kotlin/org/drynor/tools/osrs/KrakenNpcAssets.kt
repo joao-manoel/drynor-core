@@ -8,6 +8,9 @@ import world.gregs.voidps.cache.Config
 import world.gregs.voidps.cache.Index
 import world.gregs.voidps.cache.definition.data.BASDefinition
 import world.gregs.voidps.cache.definition.data.NPCDefinition
+import world.gregs.voidps.cache.definition.data.AnimationDefinition
+import world.gregs.voidps.cache.definition.decoder.AnimationDecoder
+import world.gregs.voidps.cache.definition.encoder.AnimationEncoder
 import world.gregs.voidps.cache.definition.decoder.BASDecoder
 import world.gregs.voidps.cache.definition.decoder.ModelDecoder
 import world.gregs.voidps.cache.definition.decoder.NPCDecoder
@@ -36,6 +39,11 @@ internal object KrakenNpcAssets {
         convert(sourcePath, targetPath, output, install,
             setOf(26635, 26637, 26638, 26627, 26630, 26626, 20318, 28010, 26632, 26634, 26631, 26633, 26636, 22055) +
                 (21672..21677), emptySet(), emptySet(), (21672..21677).associateWith { 16010 + it - 21672 })
+
+    fun chambers(sourcePath: Path, targetPath: Path, output: Path, install: Boolean) =
+        convert(sourcePath, targetPath, output, install,
+            (27525..27545).toSet() + (27548..27555) + (27558..27594) + (27602..27606) + 27519,
+            emptySet(), emptySet(), verifyNativeSounds = true)
 
     fun repairCerberusAttack(cachePath: Path) {
         val id = 25863
@@ -97,6 +105,7 @@ internal object KrakenNpcAssets {
     private fun convert(
         sourcePath: Path, targetPath: Path, output: Path, install: Boolean, selected: Set<Int>,
         combatSequences: Set<Int>, adjustedWhirlpools: Set<Int>, npcTargets: Map<Int, Int> = emptyMap(),
+        verifyNativeSounds: Boolean = false,
     ) {
         require(!Files.exists(output))
         val assets = FileCache(sourcePath.toString(), writable = false).use { source ->
@@ -112,14 +121,30 @@ internal object KrakenNpcAssets {
                 val modelIds = deps.flatMap { dep -> dep.models.map { it + 200_000 } }.toSet()
                 val models = DeterministicIds.plan(modelIds, target.archiveIds(Index.MODELS).toSet())
                 val sequences = combatSequences + deps.flatMap { dep -> dep.animations.map { it + 20_000 } }
-                val verifiedSounds = if (selected.contains(26635)) sequences.flatMap { sequence ->
+                val verifiedSounds = if (selected.contains(26635) || verifyNativeSounds) sequences.flatMap { sequence ->
                     OsrsSequenceDependencies.parse(requireNotNull(source.data(Index.ANIMATIONS, sequence ushr 7, sequence and 127))).sounds
                 }.toSet().also { sounds ->
                     for (sound in sounds) check(requireNotNull(source.data(Index.SYNTH_SOUNDS, sound, 0))
                         .contentEquals(target.data(Index.SYNTH_SOUNDS, sound, 0))) { "Different pet sound $sound" }
                 } else emptySet()
                 val animations = ZulrahAnimationAssets.plan(source, target, sequences, verifiedSoundIds = verifiedSounds)
-                val result = animations.assets.toMutableList()
+                val result = animations.assets.map { asset ->
+                    if (!verifyNativeSounds || asset.index != Index.ANIMATIONS) asset else {
+                        val id = (asset.archive shl 7) or asset.file
+                        val sequence = AnimationDefinition(id)
+                        AnimationDecoder().readLoop(sequence, BufferReader(asset.bytes))
+                        sequence.sounds = sequence.sounds?.map { row -> row?.map { packed ->
+                            require(packed and 128 == 0)
+                            // Native 727 reads the loop count one bit later than the OSRS client.
+                            (packed and -256) or (((packed ushr 4) and 7) shl 5) or (packed and 15)
+                        }?.toIntArray() }?.toTypedArray()
+                        val bytes = encode { with(AnimationEncoder()) { it.encode(sequence) } }
+                        val readback = AnimationDefinition(id)
+                        AnimationDecoder().readLoop(readback, BufferReader(bytes))
+                        check(readback.sounds.contentDeepEquals(sequence.sounds))
+                        asset.copy(bytes = bytes)
+                    }
+                }.toMutableList()
                 val reservedBas = target.files(Index.CONFIGS, Config.RENDER_ANIMATIONS).toMutableSet()
                 for ((sourceId, definition) in definitions) {
                     val id = npcTargets[sourceId] ?: sourceId

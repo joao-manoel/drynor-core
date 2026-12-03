@@ -22,6 +22,93 @@ import java.security.MessageDigest
 
 /** Read-only discovery for Gielenor's hybrid cache, not a generic OSRS definition decoder. */
 fun runOsrs(args: List<String>) {
+    if (args.firstOrNull() == "install-chambers-normal-rewards") {
+        require(args.size == 5 && args[4] == "--offline-git-baseline") {
+            "install-chambers-normal-rewards <target-cache> <reviewed-stage> <new-report.json> --offline-git-baseline (all consumers must be stopped)"
+        }
+        ChambersNormalRewardInstall.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]))
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-normal-rewards") {
+        require(args.size == 4) { "stage-chambers-normal-rewards <source-cache> <target-cache> <new-stage> (read-only staging)" }
+        ChambersRewardAssets.run(Path.of(args[1]), Path.of(args[2]), null, Path.of(args[3]), false, normalOnly = true)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-reward-interface") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-git-baseline")
+        ChambersRewardInterfaceAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-party") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersPartyAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-pets") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersPetAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-encounter") {
+        require(args.size == 5 || args.size == 6 && args[5] == "--offline-with-backup") {
+            "stage-chambers-encounter <room> <source-cache> <target-cache> <new-stage> [--offline-with-backup]"
+        }
+        ChambersEncounterAssets.run(args[1], Path.of(args[2]), Path.of(args[3]), Path.of(args[4]), args.size == 6)
+        return
+    }
+    if (args.firstOrNull() == "audit-chambers-interfaces") {
+        require(args.size == 6) { "audit-chambers-interfaces <source-cache> <target-cache> <donor-client-src> <extracted-stage> <report.json>" }
+        ChambersInterfaceAudit.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), Path.of(args[4]), Path.of(args[5]))
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-rewards") {
+        require(args.size == 5 || args.size == 6 && args[5] == "--offline-with-backup")
+        ChambersRewardAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), Path.of(args[4]), args.size == 6)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-kindling") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersSupplyAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5,
+            selection = setOf(50799), name = "kindling")
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-supplies") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersSupplyAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() in setOf("stage-chambers-mystics", "stage-chambers-scavengers", "stage-chambers-storage", "stage-chambers-resources")) {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersMysticsAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5,
+            scavenger = args[0] == "stage-chambers-scavengers", storage = args[0] == "stage-chambers-storage",
+            resources = args[0] == "stage-chambers-resources")
+        return
+    }
+    if (args.firstOrNull() == "repair-chambers-olm") {
+        require(args.size == 6 || args.size == 7 && args[6] == "--offline-with-backup")
+        ChambersOlmRepair.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), Path.of(args[4]), Path.of(args[5]), args.size == 7)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-tekton") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersTektonAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-olm") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        ChambersOlmAssets.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "stage-chambers-npcs") {
+        require(args.size == 4 || args.size == 5 && args[4] == "--offline-with-backup")
+        KrakenNpcAssets.chambers(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), args.size == 5)
+        return
+    }
+    if (args.firstOrNull() == "audit-chambers-assets") {
+        require(args.size in 5..6) { "audit-chambers-assets <source-cache> <target-cache> <donor-root> <report.json> [zeah-object-plan.json]" }
+        ChambersAssetAudit.run(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), Path.of(args[4]), args.getOrNull(5)?.let(Path::of))
+        return
+    }
     if (args.firstOrNull() == "stage-native-boss-pets") {
         require(args.size == 3 || args.size == 4 && args[3] == "--offline-with-backup")
         BossPetNativeAssets.run(Path.of(args[1]), Path.of(args[2]), args.size == 4)

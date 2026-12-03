@@ -65,6 +65,7 @@ object OsrsAnimationConverter {
         verifiedSoundIds: Set<Int> = emptySet(),
         preserveSceneEquipmentOverrides: Boolean = false,
         equipmentOverrides: Map<Int, Int> = emptyMap(),
+        preserveZeroEquipmentHide: Boolean = false,
     ): AnimationDefinition {
         val reader = AnimationImportReader(data)
         val result = AnimationDefinition(targetId)
@@ -101,10 +102,11 @@ object OsrsAnimationConverter {
                 5 -> result.priority = reader.u8()
                 6, 7 -> {
                     val value = reader.u16()
-                    require(previewWithoutSoundsAndEquipment || preserveSceneEquipmentOverrides || equipmentOverrides.isNotEmpty()) {
+                    require(previewWithoutSoundsAndEquipment || preserveSceneEquipmentOverrides || equipmentOverrides.isNotEmpty() ||
+                        preserveZeroEquipmentHide && value == 0) {
                         "Equipment override $value requires explicit scene-only approval or item mapping"
                     }
-                    if (preserveSceneEquipmentOverrides || equipmentOverrides.isNotEmpty()) {
+                    if (preserveSceneEquipmentOverrides || equipmentOverrides.isNotEmpty() || preserveZeroEquipmentHide) {
                         // OSRS zero means hide the held item; native PlayerAppearance uses 65535.
                         val nativeValue = when {
                             value == 0 || value == 65535 -> 65535

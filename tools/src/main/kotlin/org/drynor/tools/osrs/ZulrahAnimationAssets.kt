@@ -38,7 +38,8 @@ internal object ZulrahAnimationAssets {
         require(preservedSceneEquipmentSequences.all { it in sequenceIds && auditedEquipmentOverride(it, dependencies.getValue(it).equipment) })
         require(equipmentOverrides.all { (id, mapping) ->
             id in sequenceIds && mapping.keys == dependencies.getValue(id).equipment - 0 &&
-                mapping.isNotEmpty() && mapping.values.all { it in 0..65534 && target.data(Index.ITEMS, it ushr 8, it and 255) != null }
+                (mapping.isNotEmpty() || dependencies.getValue(id).equipment == setOf(0)) &&
+                mapping.values.all { it in 0..65534 && target.data(Index.ITEMS, it ushr 8, it and 255) != null }
         })
         require(dependencies.all { (id,deps) -> deps.sounds.all { it in verifiedSoundIds } && (deps.equipment.isEmpty() || id in equipmentClearedByDonor || id in sceneOnlySequences || id in preservedSceneEquipmentSequences || id in equipmentOverrides) }) {
             "Actor animations require explicit sound/equipment import: $dependencies"
@@ -94,7 +95,8 @@ internal object ZulrahAnimationAssets {
             val converted = OsrsAnimationConverter.convertSequence(targetId, sequences.getValue(origin), frameMap,
                 origin in equipmentClearedByDonor || origin in sceneOnlySequences, verifiedSoundIds,
                 preserveSceneEquipmentOverrides = origin in preservedSceneEquipmentSequences,
-                equipmentOverrides = equipmentOverrides[origin].orEmpty())
+                equipmentOverrides = equipmentOverrides[origin].orEmpty(),
+                preserveZeroEquipmentHide = origin in equipmentOverrides && equipmentOverrides.getValue(origin).isEmpty())
             val bytes = encode { with(AnimationEncoder()) { it.encode(converted) } }
             val decoded = AnimationDefinition(targetId)
             AnimationDecoder().readLoop(decoded, BufferReader(bytes))

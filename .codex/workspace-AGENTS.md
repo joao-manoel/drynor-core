@@ -1,5 +1,7 @@
 # Drynor workspace
 
+User update 2026-12-02: cache source is now versioned in the original `A:/dev/drynor/cache-unpacked` checkout, Gitea `neto/cache-unpacked`. Use its Git revisions/diffs for rollback instead of new full cache backups. Preserve historical backups and local edits. Before packing, verify source matches the active cache, stop consumers, record the baseline revision, and validate the controlled canonical cache build. This supersedes the older full-backup sentence below and historical skill instructions; no automatic startup repacking of stale source.
+
 Current workspace policy: use only the original repositories in `A:/dev/drynor`. Do not create worktrees or cloned project copies. Large implementations use a branch in the existing checkout. New documentation belongs in `A:/dev/drynor/DOCS`; required instruction and skill files stay in their discovery locations. Before cache changes, stop consumers and back up the canonical cache, then edit/build the project's cache in place and restore the backup if validation fails. Do not retain a new cache copy for every adjustment. This policy supersedes historical isolated-preview/worktree workflows.
 
 This workspace contains independent repositories: drynor-core (modern-core, cs2, tools and temporary legacy-compat), drynor-world-server, drynor-lobby-server and drynor-client-v2. Referencia contains the read-only reference checkouts drynor-cache-tools and client-reference unless the user explicitly assigns a change there.

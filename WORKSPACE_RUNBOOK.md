@@ -1,5 +1,7 @@
 # Drynor: execução e entrega
 
+Política atualizada pelo usuário em 02/12/2026: `cache-unpacked` está versionado no Gitea (`neto/cache-unpacked`). Usar revisões/diffs Git para alterações e rollback, sem criar novos backups completos por ajuste. Preservar os backups antigos. Antes de empacotar, verificar correspondência entre fonte e cache ativo, registrar revisão de base, parar consumidores e validar a reconstrução controlada do cache canônico. Isso substitui instruções históricas de backup completo; não autoriza repack automático de fonte antiga.
+
 Este é o ponto de entrada operacional versionado do workspace. Cada diretório
 `drynor-*` é um repositório Git independente; `cache/`, `cache-unpacked/`,
 `Referencia/` e `site/` têm papéis diferentes. Leia
