@@ -26,7 +26,7 @@ object Logger {
 
     @JvmStatic
     fun setupFormat() {
-        System.setProperty("java.util.logging.SimpleFormatter.format", "[%1\$tF %1\$tT %1\$tL] [%4$-7s] %5\$s %n")
+        System.setProperty("java.util.logging.SimpleFormatter.format", "[%1\$tF %1\$tT %1\$tL] [%4$-7s] %5\$s %6\$s%n")
         DRYNOR_ROOT_LOGGER.handlers.forEach { DRYNOR_ROOT_LOGGER.removeHandler(it) }
         DRYNOR_ROOT_LOGGER.addHandler(ConsoleHandler())
         DRYNOR_ROOT_LOGGER.useParentHandlers = false

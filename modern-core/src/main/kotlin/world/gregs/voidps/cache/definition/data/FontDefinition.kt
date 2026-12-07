@@ -1,5 +1,6 @@
 package world.gregs.voidps.cache.definition.data
 
+import world.gregs.voidps.buffer.Cp1252
 import world.gregs.voidps.cache.Definition
 import world.gregs.voidps.cache.definition.Extra
 
@@ -73,11 +74,12 @@ data class FontDefinition(
                 current = tagChar
             }
             if (tagStart == -1) {
-                totalWidth += glyphWidths[charToByte(current) and 0xff].toInt() and 0xff
+                val glyph = glyph(current)
+                totalWidth += glyphWidth(glyph)
                 if (kerningAdjustments != null && lastChar != -1) {
-                    totalWidth += kerningAdjustments!![lastChar][current.code].toInt()
+                    totalWidth += kerningAdjustments!![lastChar][glyph].toInt()
                 }
-                lastChar = current.code
+                lastChar = glyph
             }
         }
         return totalWidth
@@ -115,14 +117,15 @@ data class FontDefinition(
                 current = tagChar
             }
             if (tagStart == -1) {
-                totalWidth += 0xff and glyphWidths[charToByte(current) and 0xff].toInt()
+                val glyph = glyph(current)
+                totalWidth += glyphWidth(glyph)
                 if (kerningAdjustments != null && lastChar != -1) {
-                    totalWidth += kerningAdjustments!![lastChar][current.code].toInt()
+                    totalWidth += kerningAdjustments!![lastChar][glyph].toInt()
                 }
-                lastChar = current.code
+                lastChar = glyph
                 var total = totalWidth
                 if (kerningAdjustments != null) {
-                    total += kerningAdjustments!![current.code][46].toInt()
+                    total += kerningAdjustments!![glyph][FULL_STOP].toInt()
                 }
                 if (total > maximumWidth) {
                     return "$prefix..."
@@ -145,7 +148,7 @@ data class FontDefinition(
         var tagStart = -1
         var lastChar = -1
         for (index in input.indices) {
-            var current: Int = charToByte(input[index]) and 0xff
+            var current: Int = glyph(input[index])
             var extraWidth = 0
             if (current == 60) {
                 tagStart = index
@@ -181,19 +184,12 @@ data class FontDefinition(
                     }
                     lastChar = glyph
                 }
-                when (tag) {
-                    "lt" -> addKernelWidth(60)
-                    "gt" -> addKernelWidth(62)
-                    "nbsp" -> addKernelWidth(160)
-                    "shy" -> addKernelWidth(173)
-                    "times" -> addKernelWidth(215)
-                    "euro" -> addKernelWidth(8364)
-                    "copy" -> addKernelWidth(169)
-                    "reg" -> addKernelWidth(174)
-                    else -> {
-                        totalWidth += graphicWidth(tag, icons) ?: continue
-                        lastChar = -1
-                    }
+                val entity = htmlEntityToChar(tag)
+                if (entity != null) {
+                    addKernelWidth(glyph(entity))
+                } else {
+                    totalWidth += graphicWidth(tag, icons) ?: continue
+                    lastChar = -1
                 }
                 current = -1
             }
@@ -348,41 +344,9 @@ data class FontDefinition(
             return result
         }
 
-        private fun charToByte(c: Char): Int {
-            if (c.code in 1..127 || c.code in 160..255) {
-                return c.code
-            }
-            return when (c.code) {
-                8364 -> -128
-                8218 -> -126
-                402 -> -125
-                8222 -> -124
-                8230 -> -123
-                8224 -> -122
-                8225 -> -121
-                710 -> -120
-                8240 -> -119
-                352 -> -118
-                8249 -> -117
-                338 -> -116
-                381 -> -114
-                8216 -> -111
-                8217 -> -110
-                8220 -> -109
-                8221 -> -108
-                8226 -> -107
-                8211 -> -106
-                8212 -> -105
-                732 -> -104
-                8482 -> -103
-                353 -> -102
-                8250 -> -101
-                339 -> -100
-                382 -> -98
-                376 -> -97
-                else -> 63
-            }
-        }
+        private const val FULL_STOP = '.'.code
+
+        private fun glyph(char: Char): Int = Cp1252.encode(char).toInt() and 0xff
 
         val EMPTY = FontDefinition()
     }

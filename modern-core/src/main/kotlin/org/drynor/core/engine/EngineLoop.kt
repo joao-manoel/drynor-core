@@ -11,38 +11,41 @@ class EngineLoop(val steps: Array<Runnable>, val reportTickConcern: (Long, Map<S
     var engineCycle by Delegates.notNull<Long>()
     val uptimeTicks get() = engineCycle - startCycle
     var totalMillis = 0L
-    val averageMillis get() = totalMillis / uptimeTicks
+    val averageMillis get() = if (uptimeTicks > 0) totalMillis / uptimeTicks else totalMillis
     var lowestMillis = 50000L
     var highestMillis = 0L
 
     fun start(scope: CoroutineScope) = scope.launch {
-        var start: Long
-        var time: Long
+        startCycle = System.currentTimeMillis() / EnvVars.worldCycleMillis
+        engineCycle = startCycle
         val stepTimes = mutableMapOf<String, Long>()
-        try {
-            startCycle = System.currentTimeMillis() / EnvVars.worldCycleMillis
-            engineCycle = startCycle
-            stepTimes.clear()
-            while (isActive) {
-                start = System.nanoTime()
-                for (step in steps) {
-                    val stageStart = System.nanoTime()
-                    step.run()
-                    stepTimes.put(step::class::simpleName.get() ?: "Unknown", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - stageStart))
-                }
-                time = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
-                if (time > EnvVars.worldCycleWarnMillis)
-                    reportTickConcern(time, stepTimes)
-                delay(EnvVars.worldCycleMillis - time)
-                if (time > highestMillis)
-                    highestMillis = time
-                if (time < lowestMillis)
-                    lowestMillis = time
-                engineCycle++
-                totalMillis += time
+        while (isActive) {
+            val start = System.nanoTime()
+            for (step in steps) {
+                val stageStart = System.nanoTime()
+                runStep(step)
+                stepTimes[step::class.simpleName ?: "Unknown"] = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - stageStart)
             }
-        } catch (e: Exception) {
-            logErrorToDatabase("Severe lobby engine loop error", e)
+            val time = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+            if (time > EnvVars.worldCycleWarnMillis)
+                runStep { reportTickConcern(time, stepTimes) }
+            if (time > highestMillis)
+                highestMillis = time
+            if (time < lowestMillis)
+                lowestMillis = time
+            engineCycle++
+            totalMillis += time
+            delay(EnvVars.worldCycleMillis - time)
+        }
+    }
+
+    private fun runStep(step: Runnable) {
+        try {
+            step.run()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logErrorToDatabase("Engine loop step failed", e)
         }
     }
 }
