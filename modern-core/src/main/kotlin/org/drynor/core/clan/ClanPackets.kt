@@ -1,6 +1,8 @@
 package org.drynor.core.clan
 
 import org.drynor.core.formatPlayerNameForDisplay
+import org.drynor.core.gameval.gen.Varbitclansetting
+import org.drynor.core.gameval.gen.Varclansetting
 import org.drynor.core.model.Clan
 import org.drynor.core.model.ClanMemberData
 import org.drynor.core.model.ClanSetting
@@ -30,6 +32,7 @@ enum class ClanVarKind { INT, LONG, STRING }
  * `Rev727ServerCodecsUpdate` writes the version byte and the setting type tags.
  */
 object ClanPackets {
+    val BATTLEFIELD_WORKING_COPY: IntRange = org.drynor.core.gameval.gen.Varclan.clan_field_temp_element_0..org.drynor.core.gameval.gen.Varclan.clan_field_temp_types_49
 
     /**
      * `ClanSettingsFull` for [clan]. [main] is true for a member's own clan, false for a guest or
@@ -136,4 +139,66 @@ object ClanPackets {
             else -> null
         }
     }
+    val EVENT_TYPE_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_type_1_varclan, Varbitclansetting.clan_event_type_2_varclan,
+        Varbitclansetting.clan_event_type_3_varclan, Varbitclansetting.clan_event_type_4_varclan,
+        Varbitclansetting.clan_event_type_5_varclan, Varbitclansetting.clan_event_type_6_varclan,
+        Varbitclansetting.clan_event_type_7_varclan, Varbitclansetting.clan_event_type_8_varclan,
+    )
+
+    val EVENT_SUBTYPE_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_specific_1_varclan, Varbitclansetting.clan_event_specific_2_varclan,
+        Varbitclansetting.clan_event_specific_3_varclan, Varbitclansetting.clan_event_specific_4_varclan,
+        Varbitclansetting.clan_event_specific_5_varclan, Varbitclansetting.clan_event_specific_6_varclan,
+        Varbitclansetting.clan_event_specific_7_varclan, Varbitclansetting.clan_event_specific_8_varclan,
+    )
+
+    val EVENT_PLACE_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_place_1_varclan, Varbitclansetting.clan_event_place_2_varclan,
+        Varbitclansetting.clan_event_place_3_varclan, Varbitclansetting.clan_event_place_4_varclan,
+        Varbitclansetting.clan_event_place_5_varclan, Varbitclansetting.clan_event_place_6_varclan,
+        Varbitclansetting.clan_event_place_7_varclan, Varbitclansetting.clan_event_place_8_varclan,
+    )
+
+    val EVENT_WORLD_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_world_1_varclan, Varbitclansetting.clan_event_world_2_varclan,
+        Varbitclansetting.clan_event_world_3_varclan, Varbitclansetting.clan_event_world_4_varclan,
+        Varbitclansetting.clan_event_world_5_varclan, Varbitclansetting.clan_event_world_6_varclan,
+        Varbitclansetting.clan_event_world_7_varclan, Varbitclansetting.clan_event_world_8_varclan,
+    )
+
+    val EVENT_DATE_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_date_1_varclan, Varbitclansetting.clan_event_date_2_varclan,
+        Varbitclansetting.clan_event_date_3_varclan, Varbitclansetting.clan_event_date_4_varclan,
+        Varbitclansetting.clan_event_date_5_varclan, Varbitclansetting.clan_event_date_6_varclan,
+        Varbitclansetting.clan_event_date_7_varclan, Varbitclansetting.clan_event_date_8_varclan,
+    )
+
+    val EVENT_TIME_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_time_1_varclan, Varbitclansetting.clan_event_time_2_varclan,
+        Varbitclansetting.clan_event_time_3_varclan, Varbitclansetting.clan_event_time_4_varclan,
+        Varbitclansetting.clan_event_time_5_varclan, Varbitclansetting.clan_event_time_6_varclan,
+        Varbitclansetting.clan_event_time_7_varclan, Varbitclansetting.clan_event_time_8_varclan,
+    )
+
+    val EVENT_MANDATORY_SETTINGS = intArrayOf(
+        Varbitclansetting.clan_event_mandatory_1_varclan, Varbitclansetting.clan_event_mandatory_2_varclan,
+        Varbitclansetting.clan_event_mandatory_3_varclan, Varbitclansetting.clan_event_mandatory_4_varclan,
+        Varbitclansetting.clan_event_mandatory_5_varclan, Varbitclansetting.clan_event_mandatory_6_varclan,
+        Varbitclansetting.clan_event_mandatory_7_varclan, Varbitclansetting.clan_event_mandatory_8_varclan,
+    )
+
+    val EVENT_RANK_SETTINGS = intArrayOf(
+        Varclansetting.varclansetting_65, Varclansetting.varclansetting_66,
+        Varclansetting.varclansetting_67, Varclansetting.varclansetting_68,
+        Varclansetting.varclansetting_69, Varclansetting.varclansetting_70,
+        Varclansetting.varclansetting_71, Varclansetting.varclansetting_72,
+    )
+
+    val EVENT_FORUM_SETTINGS = intArrayOf(
+        Varclansetting.varclansetting_122, Varclansetting.varclansetting_123,
+        Varclansetting.varclansetting_124, Varclansetting.varclansetting_125,
+        Varclansetting.varclansetting_126, Varclansetting.varclansetting_127,
+        Varclansetting.varclansetting_128, Varclansetting.varclansetting_129,
+    )
 }

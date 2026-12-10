@@ -44,6 +44,7 @@ class Account {
     var passwordHash: String
     var legacyPass: String? = null
     var social: Social = Social()
+    var citadelFealty: CitadelFealty = CitadelFealty()
     var banned: Long = 0
     var muted: Long = 0
     var lastIp: String? = null

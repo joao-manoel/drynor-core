@@ -10,6 +10,9 @@ object EnvVars {
 
     private const val CACHE_SOURCE_SUBMODULE = "../cache-unpacked"
 
+    val citadelFeatures: String = dotenv.get("CITADEL_FEATURES", "")
+    val citadelWeeklyCap: Long = dotenv.get("CITADEL_WEEKLY_CAP", "2500").toLong()
+
     //server settings
     val debug: Boolean = dotenv.get("DEBUG", "false").toBooleanStrict()
     val members: Boolean = dotenv.get("MEMBERS", "true").toBooleanStrict()

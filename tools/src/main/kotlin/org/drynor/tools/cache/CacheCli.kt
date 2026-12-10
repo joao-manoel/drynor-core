@@ -38,11 +38,22 @@ import kotlin.system.exitProcess
  */
 fun runCache(args: List<String>) {
     when (args.firstOrNull()?.lowercase()) {
+        "bank-presets" -> BankPresetAssets.run(args.drop(1))
         "donator-assets" -> DonatorAssets.run(args.drop(1))
         "lobby-banners" -> LobbyBanners.run(args.drop(1))
         "lobby-cox-banner" -> LobbyBanners.runChambers(args.drop(1))
         "unpack" -> unpack(args.drop(1))
         "export-interface" -> exportInterface(args.drop(1))
+        "export-archive" -> exportArchive(args.drop(1))
+        "citadel-habitat-maps" -> CitadelHabitatMaps.run(args.drop(1))
+        "content-assets" -> BankPresetAssets.run(args.drop(1), content = true)
+        "archive-range" -> {
+            require(args.size == 3) { "cache archive-range <index> <packedDir>" }
+            FileCache.load(args[2]).use { cache ->
+                val ids = cache.archiveIds(args[1].toInt())
+                println("index=${args[1]} count=${ids.size} max=${ids.maxOrNull()}")
+            }
+        }
         "import-archive" -> importArchive(args.drop(1))
         "compare" -> compareCaches(args.drop(1))
         "preserve-archive" -> preserveArchive(args.drop(1))
@@ -63,6 +74,7 @@ fun printCacheUsage() {
         cache lobby-cox-banner <audit|apply> <packed-cache> <chambers.png> <report.json>  Replace slots 11955/11958 only; preserve Cerberus and Kraken, stop readers and record Git source baseline before apply.
                                          packedDir defaults to CACHE_PATH (${EnvVars.cachePath}).
         cache export-interface <id> <packedDir> <output.json>  Export one interface without unpacking unrelated cache indices.
+        cache export-archive <index> <archive> <packedDir> <outputDir>  Read one runtime archive into editable source files.
         cache import-archive <index> <archive> <donorDir> <tree>  Add one missing donor archive to an isolated cache source tree.
         cache compare <oldDir> <newDir>  List payload differences between two packed caches.
         cache preserve-archive <index> <archive> <packedDir> <tree>  Keep an incompatible archive's original container.
@@ -173,6 +185,28 @@ private fun importArchive(args: List<String>) {
         metadata.archives[archive] = entry
         tree.writeMetadata(metadata)
         println("Imported index $index archive $archive (${ids.size} files) into $target")
+    }
+}
+
+private fun exportArchive(args: List<String>) {
+    require(args.size == 4) { "cache export-archive <index> <archive> <packedDir> <outputDir>" }
+    val index = args[0].toInt()
+    val archive = args[1].toInt()
+    val output = File(args[3]).toPath().toAbsolutePath()
+    require(!Files.exists(output)) { "Export output already exists" }
+    FileCache.load(args[2]).use { cache ->
+        val ids = cache.files(index, archive)
+        require(ids.isNotEmpty()) { "Runtime archive $index/$archive is absent" }
+        val files = ids.map { requireNotNull(cache.data(index, archive, it)) }
+        val metadata = ArchiveMetadata(version = cache.archiveVersion(index, archive))
+        val unpacked = SourceCodecs.codec(index).unpack(output,
+            SourceArchive(index, archive, null, ids, world.gregs.voidps.cache.store.ArchiveGroup.join(files), files, emptyList(), metadata))
+        for (file in unpacked.files) {
+            val target = output.resolve(file.path).normalize()
+            require(target.startsWith(output))
+            SourceFiles.write(target, file.bytes)
+        }
+        println("Exported runtime $index/$archive: ${ids.size} files; no runtime changes")
     }
 }
 

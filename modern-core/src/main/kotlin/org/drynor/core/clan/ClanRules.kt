@@ -5,13 +5,18 @@ import org.drynor.core.model.ClanMemberData
 import org.drynor.core.model.ClanPermission
 import org.drynor.core.model.ClanRank
 import org.drynor.core.model.ClanSetting
+import org.drynor.core.model.Rights
+import org.drynor.core.clan.citadel.CitadelRules
+import org.drynor.core.clan.citadel.CitadelZone
 
 /** The verdict on one [ClanAction]; [Denied.message] is shown to the player verbatim. */
 sealed interface ClanDecision {
     data object Allowed : ClanDecision
+    data class Contributed(val remainingCapHundredths: Long) : ClanDecision
+    data object Dropped : ClanDecision
     data class Denied(val message: String) : ClanDecision
 
-    val allowed: Boolean get() = this is Allowed
+    val allowed: Boolean get() = this is Allowed || this is Contributed
 }
 
 /**
@@ -21,10 +26,36 @@ sealed interface ClanDecision {
  * is [ClanRank.OWNER] whatever the member entry says.
  */
 object ClanRules {
+    fun setTrophyVexillum(clan: Clan, actor: String, enabled: Boolean): ClanDecision {
+        if (!isMember(clan, actor)) return ClanDecision.Denied(NOT_IN_CLAN)
+        if (!isAdmin(rankOf(clan, actor))) return ClanDecision.Denied(NO_PERMISSION)
+        if (!clan.citadel.founded || clan.citadel.keep.tier != org.drynor.core.clan.citadel.CitadelTables.MAX_TIER)
+            return ClanDecision.Denied("Your clan needs a tier 7 keep to display the trophy vexillum.")
+        return ClanDecision.Allowed
+    }
+
+    fun enterCitadel(clan: Clan?, actor: String, rights: Rights): ClanDecision {
+        if (clan == null) return ClanDecision.Denied(CLAN_NOT_FOUND)
+        CitadelRules.zoneRefusal(clan, actor, rights, CitadelZone.ISLAND)?.let { return ClanDecision.Denied(it) }
+        if (!clan.citadel.founded) return ClanDecision.Denied(NO_CITADEL)
+        return ClanDecision.Allowed
+    }
+
+    fun admitToCitadel(clan: Clan?, actor: String, rights: Rights, singleFounderTest: Boolean = false): ClanDecision {
+        val decision = enterCitadel(clan, actor, rights)
+        if (clan == null || !decision.allowed) return decision
+        CitadelRules.sizeRefusal(clan, rights, debug = singleFounderTest)?.let { return ClanDecision.Denied(it) }
+        return decision
+    }
+
+    const val NO_PERMISSION = "You do not have permission to do that."
+    const val CLAN_NOT_FOUND = "That clan does not exist."
+    const val CLAN_HAS_NO_CITADEL = "That clan does not have a citadel."
+    const val NO_CITADEL = "Your clan does not have a citadel."
 
     const val MAX_NAME_LENGTH = 12
 
-    private const val NOT_IN_CLAN = "You must be in a clan to do that."
+    const val NOT_IN_CLAN = "You must be in a clan to do that."
     private const val NOT_A_MEMBER = "That player is not a clan member."
     private const val NOT_IN_CHANNEL = "You are not currently connected to a clan chat."
     private const val ADMIN_ONLY_SETTINGS = "Only clan admins can edit the clan settings."
@@ -40,7 +71,7 @@ object ClanRules {
     fun isMember(clan: Clan, username: String): Boolean =
         username == clan.leaderUsername || clan.members.containsKey(username)
 
-    private fun isAdmin(rank: ClanRank): Boolean = rank.ordinal >= ClanRank.ADMIN.ordinal
+    fun isAdmin(rank: ClanRank): Boolean = rank.ordinal >= ClanRank.ADMIN.ordinal
 
     /** The chat permission test: NONE never, OWNER/JMOD always, else at or above [required]. */
     private fun meetsChannelRank(rank: ClanRank, required: ClanRank): Boolean = when (rank) {

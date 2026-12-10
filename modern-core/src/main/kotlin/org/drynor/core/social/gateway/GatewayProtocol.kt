@@ -402,6 +402,7 @@ data class ClanFetchResult(
     val requestId: Long,
     val clan: Clan? = null,
     val displayNames: Map<String, String> = emptyMap(),
+    val fealty: Map<String, Int> = emptyMap(),
 ) : SocialGatewayWireMessage
 
 /**

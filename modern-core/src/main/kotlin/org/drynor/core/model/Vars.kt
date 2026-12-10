@@ -19,6 +19,21 @@ import world.gregs.voidps.cache.Index
 @Serializable
 class Vars(val vars: MutableMap<Int, Int> = HashMap()) {
     companion object {
+        @JvmStatic fun readBits(value: Int, varbit: Int): Int {
+            val definition = VarBitDefinitions.getDefs(varbit)
+            val width = definition.endBit - definition.startBit
+            require(definition.startBit in 0..31 && width in 0..31)
+            return (value ushr definition.startBit) and BIT_MASKS[width]
+        }
+
+        @JvmStatic fun writeBits(value: Int, varbit: Int, field: Int): Int {
+            val definition = VarBitDefinitions.getDefs(varbit)
+            val width = definition.endBit - definition.startBit
+            require(definition.startBit in 0..31 && width in 0..31)
+            val mask = BIT_MASKS[width] shl definition.startBit
+            return (value and mask.inv()) or ((field shl definition.startBit) and mask)
+        }
+
         val BIT_MASKS = IntArray(32).apply {
             var value = 2
             for (i in 0 until 32) {

@@ -4,6 +4,7 @@ import org.drynor.core.map.MapXteas
 import org.drynor.core.map.RegionLoader
 import org.drynor.tools.cache.NameLookup
 import org.drynor.tools.cache.runCache
+import org.drynor.tools.cache.runCitadelCacheCheck
 import org.drynor.tools.cs2.runCs2
 import org.drynor.tools.gameval.runGameval
 import org.drynor.tools.rs3port.runIcon
@@ -69,6 +70,7 @@ fun main(args: Array<String>) {
     println("Cache loaded successfully.")
 
     when (mode.lowercase()) {
+        "citadel-check" -> runCitadelCacheCheck(cache)
         "model", "models" -> {
             val modelId = args.getOrNull(1)?.toIntOrNull()
             args.indexOf("--glb").takeIf { it >= 0 && it + 1 < args.size }?.let { ModelLoader.glbDirectory = Path.of(args[it + 1]) }
