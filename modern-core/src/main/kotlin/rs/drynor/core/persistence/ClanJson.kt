@@ -158,7 +158,6 @@ class ClanJson(
         }?.toMutableMap() ?: mutableMapOf()
 
     private fun normalize(setting: ClanSetting, value: Any): Any {
-        if (value is Number && (definition(oldId(setting))?.type?.longStackSize ?: 0) > 0) return value.toLong()
         return when (setting.defaultValue) {
         is Long -> (value as Number).toLong()
         is Int -> {
