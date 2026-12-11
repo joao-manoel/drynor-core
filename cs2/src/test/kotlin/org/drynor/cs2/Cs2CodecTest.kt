@@ -83,10 +83,29 @@ class Cs2CodecTest {
 
     @Test
     fun `the opcode table is complete and self-consistent`() {
-        assertEquals(1010, Cs2Op.entries.size)
+        assertEquals(1013, Cs2Op.entries.size)
         for (entry in Cs2Op.entries) {
             assertEquals(entry, Cs2Op[entry.id], "id lookup disagrees for $entry")
             assertEquals(entry, Cs2Op.byTsName(entry.tsName), "TS name lookup disagrees for $entry")
         }
+    }
+
+    @Test
+    fun `Darkan interface scale client opcodes round trip with native stack contracts`() {
+        val original = script("interface_scale", listOf(
+            Cs2Instruction(Cs2Op.PUSH_CONSTANT_INT, intOperand = 300),
+            Cs2Instruction(Cs2Op.DETAIL_INTERFACESCALE),
+            Cs2Instruction(Cs2Op.DETAILGET_INTERFACESCALE),
+            Cs2Instruction(Cs2Op.POP_INT_DISCARD),
+            Cs2Instruction(Cs2Op.DETAILCANSET_INTERFACESCALE),
+            Cs2Instruction(Cs2Op.POP_INT_DISCARD),
+            Cs2Instruction(Cs2Op.RETURN),
+        ))
+        val encoded = Cs2Codec.encode(original)
+        assertEquals(original.instructions, Cs2Codec.decode(encoded).instructions)
+        assertEquals(1, Cs2Op[1010]?.popInt)
+        assertEquals(0, Cs2Op[1010]?.pushInt)
+        assertEquals(1, Cs2Op[1011]?.pushInt)
+        assertEquals(1, Cs2Op[1012]?.pushInt)
     }
 }
