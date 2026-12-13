@@ -18,6 +18,7 @@ data class AccountView @JvmOverloads constructor(
     @SerialName("donatorTier")
     @SerializedName("donatorTier")
     private var storedDonatorTier: DonatorTier? = DonatorTier.NONE,
+    val emailVerified: Boolean = false,
 ) {
     var donatorTier: DonatorTier
         get() = storedDonatorTier ?: DonatorTier.NONE

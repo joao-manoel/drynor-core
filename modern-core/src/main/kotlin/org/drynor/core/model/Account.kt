@@ -24,6 +24,7 @@ class Account {
     var username: String
     var email: String
     var recoveryEmail: String
+    var emailVerified: Boolean = false
     var displayName: String
     var prevDisplayName: String = ""
     var displayNameChanges: Int = 0
@@ -117,7 +118,7 @@ class Account {
         nameChangeRequired = false
     }
 
-    fun view() = AccountView(username, displayName, rights, banned, muted, social, bot, donatorTier)
+    fun view() = AccountView(username, displayName, rights, banned, muted, social, bot, donatorTier, emailVerified)
 
     fun onlineTo(other: Account) =
         !(other.social.status.toInt() == 2 || (other.social.status.toInt() == 1 && !other.social.friends.contains(username)))

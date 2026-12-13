@@ -16,6 +16,7 @@ class AccountViewJson : JsonSerializer<AccountView>, JsonDeserializer<AccountVie
         addProperty("muted", value.muted)
         add("social", context.serialize(value.social))
         addProperty("bot", value.bot)
+        addProperty("emailVerified", value.emailVerified)
     }
 
     override fun deserialize(json: JsonElement, type: Type, context: JsonDeserializationContext): AccountView {
@@ -26,6 +27,6 @@ class AccountViewJson : JsonSerializer<AccountView>, JsonDeserializer<AccountVie
             field("rights")?.asString?.let(Rights::valueOf) ?: Rights.PLAYER,
             field("banned")?.asLong ?: 0, field("muted")?.asLong ?: 0,
             field("social")?.let { context.deserialize<Social>(it, Social::class.java) } ?: Social(),
-            field("bot")?.asBoolean ?: false)
+            field("bot")?.asBoolean ?: false, emailVerified = field("emailVerified")?.asBoolean ?: false)
     }
 }
