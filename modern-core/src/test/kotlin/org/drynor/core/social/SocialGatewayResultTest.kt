@@ -6,6 +6,14 @@ import kotlin.test.assertEquals
 
 class SocialGatewayResultTest {
     private val json = SocialGatewayWireJson.json
+    @Test fun `friend rename survives gateway serialization and older events default to normal updates`() {
+        val event = SocialEvent.FriendUpdated(FriendEntry("alice", "New Alice", "Alice"), renamed = true)
+        val message = SocialNotification(listOf("bob"), event)
+        val wire = json.encodeToString(SocialGatewayWireMessage.serializer(), message)
+        assertEquals(message, json.decodeFromString(SocialGatewayWireMessage.serializer(), wire))
+        val old = wire.replace(",\"renamed\":true", "")
+        assertEquals(message.copy(event = event.copy(renamed = false)), json.decodeFromString(SocialGatewayWireMessage.serializer(), old))
+    }
     @Test fun `account operations preserve long ids and punishment deltas without credential fields`() {
         val account = org.drynor.core.model.AccountView("alice", "Alice")
         val messages = listOf(

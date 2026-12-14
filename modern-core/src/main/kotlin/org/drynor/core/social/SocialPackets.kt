@@ -30,7 +30,7 @@ object SocialPackets {
             ChatFilterSettingsPrivateChat(event.privateStatus),
             if (event.includeFriendsChat) friendsChatChannel(viewer, event.friendsChat) else null,
         )
-        is SocialEvent.FriendUpdated -> listOf(friendStatus(listOf(event.friend)))
+        is SocialEvent.FriendUpdated -> listOf(friendStatus(listOf(event.friend), event.renamed))
         is SocialEvent.FriendRemoved -> emptyList()
         is SocialEvent.IgnoresChanged -> listOf(ignoreList(event.ignores))
         is SocialEvent.TemporaryIgnoreAdded -> listOf(AddIgnore(event.player.displayName, event.player.previousDisplayName, temporary = true))
@@ -42,10 +42,10 @@ object SocialPackets {
         is SocialEvent.Notice -> listOf(GameMessage(noticeType(event.kind), event.text))
     }
 
-    fun friendStatus(friends: List<FriendEntry>): FriendStatus = FriendStatus(
+    fun friendStatus(friends: List<FriendEntry>, renamed: Boolean = false): FriendStatus = FriendStatus(
         friends.map { friend ->
             FriendStatusUpdate(
-                warnMessage = false,
+                warnMessage = renamed,
                 displayName = friend.displayName,
                 previousDisplayName = friend.previousDisplayName,
                 world = friend.worldId,

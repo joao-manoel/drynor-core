@@ -81,7 +81,7 @@ sealed interface SocialEvent {
         val friendsChat: FriendsChatState? = null,
         val includeFriendsChat: Boolean = true,
     ) : SocialEvent
-    @Serializable @SerialName("FriendUpdated") data class FriendUpdated(val friend: FriendEntry) : SocialEvent
+    @Serializable @SerialName("FriendUpdated") data class FriendUpdated(val friend: FriendEntry, val renamed: Boolean = false) : SocialEvent
     @Serializable @SerialName("FriendRemoved") data class FriendRemoved(val username: String) : SocialEvent
     @Serializable @SerialName("IgnoresChanged") data class IgnoresChanged(val ignores: List<IgnoredPlayer>) : SocialEvent
     @Serializable @SerialName("TemporaryIgnoreAdded") data class TemporaryIgnoreAdded(val player: IgnoredPlayer) : SocialEvent
