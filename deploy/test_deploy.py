@@ -15,7 +15,7 @@ class DeployFlowTest(unittest.TestCase):
         command = re.search(r"tar (--exclude=.*?)\n", dockerfile).group(1)
         arguments = shlex.split(command)
         payloads = arguments[arguments.index("-cf") + 2:]
-        required = {"areas", "ge", "items", "map", "music", "npcs"}
+        required = {"areas", "ge", "items", "map", "music", "npcs", "teleports"}
         self.assertTrue({f"data/{name}" for name in required}.issubset(payloads))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
