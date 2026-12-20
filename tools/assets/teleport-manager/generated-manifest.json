@@ -1,0 +1,47 @@
+[
+  {
+    "id": 13220,
+    "name": "favourites",
+    "source": "art/favourites.png"
+  },
+  {
+    "id": 13221,
+    "name": "training",
+    "source": "art/training.png"
+  },
+  {
+    "id": 13222,
+    "name": "slaying",
+    "source": "art/slaying.png"
+  },
+  {
+    "id": 13223,
+    "name": "bossing",
+    "source": "art/bossing.png"
+  },
+  {
+    "id": 13224,
+    "name": "skilling",
+    "source": "art/skilling.png"
+  },
+  {
+    "id": 13225,
+    "name": "wilderness",
+    "source": "art/wilderness.png"
+  },
+  {
+    "id": 13226,
+    "name": "minigames",
+    "source": "art/minigames.png"
+  },
+  {
+    "id": 13227,
+    "name": "cities",
+    "source": "art/cities.png"
+  },
+  {
+    "id": 13228,
+    "name": "star_gray",
+    "source": "art/star_gray.png"
+  }
+]
