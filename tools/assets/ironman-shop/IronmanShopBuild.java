@@ -66,4 +66,3 @@ public class IronmanShopBuild {
   }catch(Throwable failure){try(var s=FileStore.Companion.open(ROOT.resolve("cache").toFile(),true)){s.remove(3,3088);s.remove(12,6817);s.write(18,125,beforeNpc);for(var e:refs.entrySet())s.write(255,e.getKey(),e.getValue());}throw failure;}
  }
 }
-
