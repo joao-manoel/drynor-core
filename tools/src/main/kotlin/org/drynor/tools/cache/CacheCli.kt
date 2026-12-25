@@ -38,6 +38,7 @@ import kotlin.system.exitProcess
  */
 fun runCache(args: List<String>) {
     when (args.firstOrNull()?.lowercase()) {
+        "trivia-guide" -> TriviaGuideAssets.run(args.drop(1))
         "bank-presets" -> BankPresetAssets.run(args.drop(1))
         "donator-assets" -> DonatorAssets.run(args.drop(1))
         "lobby-banners" -> LobbyBanners.run(args.drop(1))
@@ -69,6 +70,7 @@ fun printCacheUsage() {
     println(
         """
         cache unpack <tree> [packedDir]  Unpack a packed cache into a source tree.
+        cache trivia-guide <audit|apply> <packed> <tree> <report-dir>  Clone NPC 6139 as independent Drynor Guide 16020; explicit offline overlay only.
         cache donator-assets <audit|apply> <gielenor-packed> <drynor-packed> <report.json>  Transfer six chat icons and eleven bonds after backup/readers-stop.
         cache lobby-banners <audit|apply> <packed-cache> <cerberus.png> <kraken.png> <report.json>  Replace five 589x127 lobby sprites only; stop readers and record Git source baseline before apply.
         cache lobby-cox-banner <audit|apply> <packed-cache> <chambers.png> <report.json>  Replace slots 11955/11958 only; preserve Cerberus and Kraken, stop readers and record Git source baseline before apply.
