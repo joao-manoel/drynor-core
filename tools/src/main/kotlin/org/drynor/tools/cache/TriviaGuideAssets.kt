@@ -138,9 +138,30 @@ internal object TriviaGuideAssets {
         val newline = if ("\r\n" in text) "\r\n" else "\n"
         val ending = Regex("\\r?\\n  }\\r?\\n}\\s*$")
         require(ending.containsMatchIn(text)) { "Unexpected NPC catalog layout" }
-        val result = ending.replace(text) { ",${newline}    \"$NPC_ID\": \"$GAMEVAL\"${it.value}" }
-        check(json.parseToJsonElement(result) == JsonObject(root + ("entries" to JsonObject(entries +
-            (NPC_ID.toString() to JsonPrimitive(GAMEVAL))))))
+        var result = ending.replace(text) { ",${newline}    \"$NPC_ID\": \"$GAMEVAL\"${it.value}" }
+        val expected = root.toMutableMap()
+        expected["entries"] = JsonObject(entries + (NPC_ID.toString() to JsonPrimitive(GAMEVAL)))
+        val coverage = root["coverage"] as? JsonObject
+        if (coverage != null) {
+            val updated = coverage.toMutableMap()
+            fun increment(field: String, values: MutableMap<String, JsonElement>, indent: Int) {
+                val old = values[field]?.jsonPrimitive?.int ?: return
+                val next = Math.addExact(old, 1)
+                val pattern = Regex("(?m)^( {${indent}}\"$field\"\\s*:\\s*)$old(?=\\s*[,}])")
+                require(pattern.findAll(result).count() == 1) { "Unexpected coverage.$field layout" }
+                result = pattern.replace(result) { it.groupValues[1] + next }
+                values[field] = JsonPrimitive(next)
+            }
+            increment("cache_ids", updated, 4)
+            increment("named", updated, 4)
+            (coverage["by_channel"] as? JsonObject)?.let { channels ->
+                val changed = channels.toMutableMap()
+                increment("manual", changed, 6)
+                updated["by_channel"] = JsonObject(changed)
+            }
+            expected["coverage"] = JsonObject(updated)
+        }
+        check(json.parseToJsonElement(result) == JsonObject(expected))
         return result
     }
 

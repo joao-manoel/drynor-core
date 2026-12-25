@@ -40,4 +40,32 @@ class TriviaGuideAssetsTest {
             TriviaGuideAssets.addCatalogEntry("{\n  \"entries\": {\n    \"16100\": \"drynor_trivia_guide\"\n  }\n}\n")
         }
     }
+
+    @Test
+    fun `real catalog coverage gains one named manual entry`() {
+        val original = """
+            {
+              "revision": 727,
+              "coverage": {
+                "cache_ids": 15665,
+                "named": 12968,
+                "placeholder": 2697,
+                "by_channel": {
+                  "manual": 2,
+                  "struct": 12965
+                },
+                "channel_conflicts": 0
+              },
+              "entries": {
+                "16002": "drynor_iron_guide"
+              }
+            }
+        """.trimIndent() + "\n"
+        val changed = TriviaGuideAssets.addCatalogEntry(original)
+        val expected = original.replace("\"cache_ids\": 15665", "\"cache_ids\": 15666")
+            .replace("\"named\": 12968", "\"named\": 12969")
+            .replace("\"manual\": 2", "\"manual\": 3")
+            .replace("\"drynor_iron_guide\"", "\"drynor_iron_guide\",\n    \"16020\": \"drynor_trivia_guide\"")
+        assertEquals(expected, changed)
+    }
 }
