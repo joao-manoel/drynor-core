@@ -96,7 +96,7 @@ for i in range(MAX_ROWS):
  text(b+3,'',6,0,266,21,b,font=495,col=0xd9a34e)
  click(b+4,'Toggle favourite',274,0,24,21,b)
  image(b+5,13228,3,1,18,18,b+4)
- text(b+6,'',219,0,53,21,b,font=494,col=0xff4343,align=2)
+ text(b+6,'',152,0,120,21,b,font=494,col=0xff4343,align=2)
  rect(b+7,2,2,295,16,b,col=0x817966,filled=False,hidden=True)
  text(b+8,'',0,0,1,1,b,hidden=True);text(b+9,'0',0,0,1,1,b,hidden=True)
  image(3000+i,13225,230,5,11,11,b,hidden=True)
