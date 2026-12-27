@@ -40,6 +40,7 @@ fun runCache(args: List<String>) {
     when (args.firstOrNull()?.lowercase()) {
         "trivia-guide" -> TriviaGuideAssets.run(args.drop(1))
         "bank-presets" -> BankPresetAssets.run(args.drop(1))
+        "bank-last-preset" -> BankLastPresetAssets.run(args.drop(1))
         "donator-assets" -> DonatorAssets.run(args.drop(1))
         "lobby-banners" -> LobbyBanners.run(args.drop(1))
         "lobby-cox-banner" -> LobbyBanners.runChambers(args.drop(1))
