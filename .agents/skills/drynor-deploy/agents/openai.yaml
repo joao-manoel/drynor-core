@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deploy Drynor"
+  short_description: "Deploy com Git, build local e shutdown pelo usuário"
+  default_prompt: "Use $drynor-deploy para preparar e executar o deploy solicitado, respeitando o shutdown programado do usuário e o fluxo Git da Vercel."
