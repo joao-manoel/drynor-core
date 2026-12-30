@@ -10,7 +10,8 @@ import world.gregs.voidps.cache.definition.encoder.VarBitEncoder
 class VarBitDecoder : DefinitionDecoder<VarBitDefinition>(VAR_BIT) {
 
     override fun size(cache: Cache): Int {
-        return cache.lastArchiveId(index) * 0x400 + cache.fileCount(index, cache.lastArchiveId(index))
+        val archive = cache.lastArchiveId(index)
+        return if (archive < 0) -1 else archive * 0x400 + cache.lastFileId(index, archive)
     }
 
     private val encoder = VarBitEncoder()

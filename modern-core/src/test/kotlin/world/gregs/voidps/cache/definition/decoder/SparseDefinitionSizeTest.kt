@@ -48,4 +48,32 @@ class SparseDefinitionSizeTest {
         assertEquals(1, items[30000].wearPos)
         assertEquals("null", items[29999].name)
     }
+
+    @Test fun `sparse Premier varbit is loaded past holes in the last archive`() {
+        val cache = MemoryCache(23)
+        cache.indexTable(Index.VAR_BIT, ReferenceTable().also { table ->
+            table.add(ArchiveEntry(11).also { archive ->
+                archive.files.add(FileEntry(0))
+                archive.files.add(FileEntry(614))
+            })
+        })
+        cache.data[Index.VAR_BIT] = arrayOfNulls(12)
+        cache.data[Index.VAR_BIT]!![11] = arrayOfNulls(615)
+        cache.data[Index.VAR_BIT]!![11]!![614] = byteArrayOf(1, 10, -85, 3, 3, 0)
+        val loaded = VarBitDecoder().load(cache)
+        assertEquals(11879, loaded.size)
+        assertEquals(2731, loaded[11878].index)
+        assertEquals(3, loaded[11878].startBit)
+        val previous = org.drynor.core.cache.DefinitionTables.varbits
+        try {
+            org.drynor.core.cache.DefinitionTables.varbits = loaded
+            val vars = org.drynor.core.model.Vars().initWithoutSession(2732)
+            vars.setVarBit(11878, 1)
+            assertEquals(8, vars.getVar(2731))
+            assertEquals(1, vars.getVarBit(11878))
+            vars.setVarBit(11878, 0)
+            assertEquals(0, vars.getVar(2731))
+        } finally { org.drynor.core.cache.DefinitionTables.varbits = previous }
+        assertEquals(-1, VarBitDecoder().size(MemoryCache(23)))
+    }
 }

@@ -19,11 +19,13 @@ data class AccountView @JvmOverloads constructor(
     @SerializedName("donatorTier")
     private var storedDonatorTier: DonatorTier? = DonatorTier.NONE,
     val emailVerified: Boolean = false,
+    val premierUntil: Long = 0,
+    val premierIconVisible: Boolean = true,
 ) {
     var donatorTier: DonatorTier
         get() = storedDonatorTier ?: DonatorTier.NONE
         set(value) { storedDonatorTier = value }
-    val chatCrown: Int get() = if (rights != Rights.PLAYER) rights.crown else donatorTier.chatCrown
+    val chatCrown: Int get() = if (rights != Rights.PLAYER) rights.crown else if (premierIconVisible && premierUntil > System.currentTimeMillis()) 10 else donatorTier.chatCrown
     fun hasRights(checkRights: Rights) = rights.ordinal >= checkRights.ordinal
     fun checkMuted() = System.currentTimeMillis() < muted
     fun checkBanned() = System.currentTimeMillis() < banned

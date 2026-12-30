@@ -25,6 +25,8 @@ class Account {
     var email: String
     var recoveryEmail: String
     var emailVerified: Boolean = false
+    var premierUntil: Long = 0
+    var premierIconVisible: Boolean = true
     var displayName: String
     var prevDisplayName: String = ""
     var displayNameChanges: Int = 0
@@ -37,7 +39,7 @@ class Account {
         get() = storedDonatorTier ?: DonatorTier.NONE
         set(value) { storedDonatorTier = value }
     @get:BsonIgnore
-    val chatCrown: Int get() = if (rights != Rights.PLAYER) rights.crown else donatorTier.chatCrown
+    val chatCrown: Int get() = if (rights != Rights.PLAYER) rights.crown else if (premierIconVisible && premierUntil > System.currentTimeMillis()) 10 else donatorTier.chatCrown
     @Contextual
     var previousPasswords: MutableSet<String> = mutableSetOf()
     @Contextual
@@ -118,7 +120,7 @@ class Account {
         nameChangeRequired = false
     }
 
-    fun view() = AccountView(username, displayName, rights, banned, muted, social, bot, donatorTier, emailVerified)
+    fun view() = AccountView(username, displayName, rights, banned, muted, social, bot, donatorTier, emailVerified, premierUntil, premierIconVisible)
 
     fun onlineTo(other: Account) =
         !(other.social.status.toInt() == 2 || (other.social.status.toInt() == 1 && !other.social.friends.contains(username)))

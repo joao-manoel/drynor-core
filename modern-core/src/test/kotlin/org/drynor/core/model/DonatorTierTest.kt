@@ -33,7 +33,7 @@ class DonatorTierTest {
         val public = account.view().copy(displayName = "Alicia")
         assertEquals(DonatorTier.SUPREME, public.donatorTier)
         assertEquals(9, public.chatCrown)
-        assertEquals(0.30, public.donatorTier.xpBonus)
+        assertEquals(0.0, public.donatorTier.xpBonus)
         assertEquals(Rights.PLAYER, public.rights)
         val gson = Gson()
         assertEquals(DonatorTier.SUPREME, gson.fromJson(gson.toJson(public), AccountView::class.java).donatorTier)
@@ -53,5 +53,21 @@ class DonatorTierTest {
             val wire = json.encodeToString(SocialGatewayWireMessage.serializer(), request)
             assertEquals(request, json.decodeFromString(SocialGatewayWireMessage.serializer(), wire))
         }
+    }
+
+    @Test fun `Premier badge is optional expires and never replaces staff rights`() {
+        val a = Account("premier", "premier@example.test", "private", "Premier").apply {
+            donatorTier = DonatorTier.SUPER
+            premierUntil = System.currentTimeMillis() + 86_400_000
+        }
+        assertEquals(10, a.view().chatCrown)
+        a.premierIconVisible = false
+        assertEquals(a.donatorTier.chatCrown, a.view().chatCrown)
+        a.premierIconVisible = true
+        a.rights = Rights.ADMIN
+        assertEquals(2, a.view().chatCrown)
+        a.rights = Rights.PLAYER
+        a.premierUntil = 1
+        assertEquals(a.donatorTier.chatCrown, a.view().chatCrown)
     }
 }

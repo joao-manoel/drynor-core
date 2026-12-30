@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 ROOT = Path('A:/dev/drynor/cache-unpacked')
-LABELS = ['Melee', 'Ranged', 'Magic', 'Tools', 'Supplies']
+LABELS = ['Melee', 'Ranged', 'Magic', 'Tools', 'Supplies', 'Hunter', 'Herblore', 'Construction', 'Farming']
 
 def generate(interface, width, height, count):
     components = {i: dict(id=interface << 16 | i, type=0, parent=0, baseWidth=1, baseHeight=1, hidden=True) for i in range(count)}
@@ -106,4 +106,4 @@ metadata('interfaces',[3088]); metadata('clientscripts',[6817])
 catalog('interface',{3088:'drynor_ironman_shop'})
 catalog('clientscript',{6817:'[clientscript,drynor_ironman_shop_refresh]'})
 catalog('npc',{16002:'drynor_iron_guide'})
-print('Generated Ironman Shop: 486x306, five categories, 42 cards, native fonts and sprites.')
+print('Generated Ironman Shop: 486x306, nine categories, 42 cards, native fonts and sprites.')

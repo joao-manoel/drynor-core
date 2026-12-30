@@ -12,7 +12,7 @@ import world.gregs.voidps.buffer.read.*;
 public class IronmanVmProbe {
  static void check(boolean condition,String text){if(!condition)throw new AssertionError(text);}
  public static void main(String[] args)throws Exception {
-  Path root=Path.of("A:/dev/drynor/drynor-core/build/ironman-shop/staged");
+  Path root=Path.of("A:/dev/drynor/drynor-core/build/merchant-economy/staged");
   var defs=new InterfaceComponentDefinition[1200];
   for(int id=0;id<defs.length;id++){
    var d=new InterfaceComponentDefinition();d.setId((3088<<16)|id);
@@ -33,12 +33,12 @@ public class IronmanVmProbe {
   vm.execute(script,timer.getArgs().getInts(),List.of(),List.of(),6817);
   timer=host.getBoundHooks().get(3088<<16).get("TIMER");
   check(timer!=null&&timer.getArgs().getInts().equals(List.of(2)),"Phase1 binds second timer");
-  ui.state(17).setText("4");ui.state(104).setText("Rake");ui.state(100).setHidden(false);
+  ui.state(17).setText("8");ui.state(104).setText("Rake");ui.state(100).setHidden(false);
   vm.execute(script,timer.getArgs().getInts(),List.of(),List.of(),6817);
   check(host.getBoundHooks().get(3088<<16).get("TIMER")==null,"Timer terminates after phase2");
-  for(int n=0;n<5;n++){
-   check(ui.state(400+n).getHidden()!=(n==4),"Only selected outline visible");
-   check(ui.state(35+n).getColour()==(n==4?0xe5dfd2:0xffb83f),"Selected label colour");
+  for(int n=0;n<9;n++){
+   check(ui.state(400+n).getHidden()!=(n==8),"Only selected outline visible");
+   check(ui.state(35+n).getColour()==(n==8?0xe5dfd2:0xffb83f),"Selected label colour");
   }
   check(ui.state(100).getHidden()==ui.state(50).getHidden(),"Visible card background follows parent");
   check(ui.state(106).getHidden()==ui.state(51).getHidden(),"Hidden card background follows parent");
