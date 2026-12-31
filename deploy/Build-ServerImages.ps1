@@ -41,7 +41,7 @@ foreach ($candidate in $candidates) {
 }
 if (!$jdk) { throw 'Configure a JDK 26 installation before building.' }
 $inputs = @(
-    @{ directory=$core; paths=@('modern-core/src','legacy-compat/src','cs2/src','buildSrc/src','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle','deploy/Build-ServerImages.ps1','deploy/Dockerfile.prebuilt.world','deploy/Dockerfile.prebuilt.lobby','deploy/CacheScriptPatch.kt') },
+    @{ directory=$core; paths=@('modern-core/src','legacy-compat/src','cs2/src','buildSrc/src','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle','deploy/Build-ServerImages.ps1','deploy/Dockerfile.prebuilt.world','deploy/Dockerfile.prebuilt.lobby','deploy/CacheScriptPatch.kt','deploy/CacheArchivePatch.kt') },
     @{ directory=$world; paths=@('src','plugins','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle') },
     @{ directory=$lobby; paths=@('src','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle') },
     @{ directory=$cache; paths=@('gamevals') }
@@ -113,7 +113,7 @@ try {
         $helperClasses = Join-Path $releaseDirectory 'cache-helper-classes'
         New-Item -ItemType Directory -Path $helperClasses | Out-Null
         $compilerArgs = Join-Path $releaseDirectory 'cache-helper-compiler.args'
-        @('-no-stdlib','-no-reflect','-jvm-target','26','-classpath',('"' + $jars[0].FullName.Replace('\','/') + '"'),'-d',$helperClasses.Replace('\','/'),(Join-Path $PSScriptRoot 'CacheScriptPatch.kt').Replace('\','/')) | Set-Content -LiteralPath $compilerArgs -Encoding utf8NoBOM
+        @('-no-stdlib','-no-reflect','-jvm-target','26','-classpath',('"' + $jars[0].FullName.Replace('\','/') + '"'),'-d',$helperClasses.Replace('\','/'),(Join-Path $PSScriptRoot 'CacheScriptPatch.kt').Replace('\','/'),(Join-Path $PSScriptRoot 'CacheArchivePatch.kt').Replace('\','/')) | Set-Content -LiteralPath $compilerArgs -Encoding utf8NoBOM
         Checked (Join-Path $jdk 'bin/java.exe') @('-cp',$jars[0].FullName,'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler',"@$compilerArgs")
         Checked (Join-Path $jdk 'bin/jar.exe') @('cf',(Join-Path $worldPayload 'cache-patch.jar'),'-C',$helperClasses,'.')
     }
