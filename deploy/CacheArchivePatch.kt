@@ -32,7 +32,7 @@ object CacheArchivePatch {
                 }
             }
             "prepare" -> {
-                require(args.size == 6)
+                require(args.size in 6..7)
                 val source = SourceTree.open(File(args[2]))
                 val paths = File(args[3]).readLines().filter { it.isNotBlank() }
                 val observed = File(args[4]).canonicalFile
@@ -49,7 +49,16 @@ object CacheArchivePatch {
                 val plan = Properties()
                 FileStore.open(File(args[1]), writable = false).use { local ->
                     val hashes = snapshot(local)
-                    val delta = hashes.filter { (address, value) -> baseline.getProperty(address) != value }
+                    val allDelta = hashes.filter { (address, value) -> baseline.getProperty(address) != value }
+                    val retained = args.getOrNull(6)?.let { props(File(it)) } ?: Properties()
+                    val retainAddresses = retained.stringPropertyNames().filter { it.endsWith(".reason") }.map { it.removeSuffix(".reason") }.toSet()
+                    for (address in retainAddresses) {
+                        check(address !in allowed) { "Cannot retain an explicitly changed source archive: $address" }
+                        check(hashes[address] == retained.getProperty("$address.local"))
+                        check(baseline.getProperty(address) == retained.getProperty("$address.remote"))
+                    }
+                    val delta = allDelta.filterKeys { it !in retainAddresses }
+                    File(output, "retained-production.txt").writeText(retainAddresses.sorted().joinToString("\n"))
                     val unknown = delta.keys - allowed
                     File(output, "unowned-delta.txt").writeText(unknown.sorted().joinToString("\n"))
                     check(unknown.isEmpty()) { "${unknown.size} runtime changes lack committed source owners; see unowned-delta.txt" }
@@ -91,7 +100,10 @@ object CacheArchivePatch {
                 val addresses = plan.getProperty("archives").split(',')
                 val indices = plan.getProperty("indices").split(',').map(String::toInt)
                 val before = FileStore.open(File(args[1]), writable = false).use { store ->
-                    for (index in indices) check(hash(requireNotNull(store.read(255, index))) == plan.getProperty("table.$index.before")) { "Reference table $index changed" }
+                    for (index in indices) {
+                        check(hash(requireNotNull(store.read(255, index))) == plan.getProperty("table.$index.before")) { "Reference table $index changed" }
+                        check(hash(File(directory, "after-table-$index.bin").readBytes()) == plan.getProperty("table.$index.after"))
+                    }
                     for (address in addresses) {
                         val (index, id) = address.split('/').map(String::toInt)
                         check(store.read(index, id)?.let(::hash) ?: "absent" == plan.getProperty("$address.before")) { "Runtime archive changed: $address" }
@@ -105,6 +117,9 @@ object CacheArchivePatch {
                     for (address in addresses) {
                         val (index, id) = address.split('/').map(String::toInt)
                         store.read(index, id)?.let { File(directory, "before-$index-$id.bin").writeBytes(it) }
+                    }
+                    for (address in addresses) {
+                        val (index, id) = address.split('/').map(String::toInt)
                         store.write(index, id, File(directory, "after-$index-$id.bin").readBytes())
                     }
                     for (index in indices) {
@@ -122,7 +137,42 @@ object CacheArchivePatch {
                     println("Applied ${addresses.size} archives; unrelated archive hashes verified")
                 }
             }
-            else -> error("audit <cache> <out> | prepare <cache> <source> <changed-paths> <audit> <out> | apply <cache> <patch> --consumers-stopped")
+            "rollback" -> {
+                require(args.size == 4 && args[3] == "--consumers-stopped")
+                val directory = File(args[2]).canonicalFile
+                val plan = props(File(directory, "patch.properties"))
+                val addresses = plan.getProperty("archives").split(',')
+                val indices = plan.getProperty("indices").split(',').map(String::toInt)
+                val before = FileStore.open(File(args[1]), writable = false).use { store ->
+                    for (index in indices) {
+                        check(hash(requireNotNull(store.read(255, index))) == plan.getProperty("table.$index.after"))
+                        check(hash(File(directory, "before-table-$index.bin").readBytes()) == plan.getProperty("table.$index.before"))
+                    }
+                    for (address in addresses) {
+                        val (index, id) = address.split('/').map(String::toInt)
+                        check(hash(requireNotNull(store.read(index, id))) == plan.getProperty("$address.after"))
+                        if (plan.getProperty("$address.before") != "absent")
+                            check(hash(File(directory, "before-$index-$id.bin").readBytes()) == plan.getProperty("$address.before"))
+                    }
+                    snapshot(store)
+                }
+                FileStore.open(File(args[1]), writable = true).use { store ->
+                    for (address in addresses) {
+                        val (index, id) = address.split('/').map(String::toInt)
+                        if (plan.getProperty("$address.before") == "absent") store.remove(index, id)
+                        else store.write(index, id, File(directory, "before-$index-$id.bin").readBytes())
+                    }
+                    for (index in indices) store.write(255, index, File(directory, "before-table-$index.bin").readBytes())
+                }
+                FileStore.open(File(args[1]), writable = false).use { store ->
+                    val after = snapshot(store)
+                    check(before.all { (key, value) -> key in addresses || after[key] == value })
+                    for (address in addresses) check((after[address] ?: "absent") == plan.getProperty("$address.before"))
+                    File(directory, "verified-rollback.txt").writeText("Bounded rollback verified; unrelated archives retained.\n")
+                    println("Rolled back ${addresses.size} archives; unrelated archive hashes verified")
+                }
+            }
+            else -> error("audit <cache> <out> | prepare <cache> <source> <changed-paths> <audit> <out> | apply/rollback <cache> <patch> --consumers-stopped")
         }
     }
 }
