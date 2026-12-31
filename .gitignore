@@ -97,3 +97,6 @@ serverConfig.json
 /cache-backups/
 /drynor-tools-layout.ini
 /.local-runtime/
+
+# Local Python bytecode
+__pycache__/

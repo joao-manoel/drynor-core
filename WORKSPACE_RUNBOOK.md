@@ -14,7 +14,8 @@ o contexto da época, não substituem o estado do código e da implantação atu
 | Componente | Checkout | Runtime | Dados e porta |
 |---|---|---|---|
 | Core, CS2 e ferramentas | `drynor-core/` | JDK 26 | Composite build dos servidores |
-| MongoDB | `drynor-world-server/docker-compose.local.yml` | Docker | `127.0.0.1:27017`, volume persistente |
+| MongoDB | `drynor-world-server/docker-compose.local.yml` | Docker, projeto `drynor-local` | `127.0.0.1:27017`, volume original persistente |
+| PostgreSQL do site/loja local | mesmo Compose canônico | Docker, projeto `drynor-local` | `127.0.0.1:5432/gielenor`, volume original `drynor-api_drynor-api-postgres` |
 | Lobby | `drynor-lobby-server/` | JDK 26 | TCP 43594; HTTP 4040; banco local próprio |
 | World | `drynor-world-server/` | JDK 26 | Jogo 43595; API 43596; banco local próprio |
 | Cliente | `drynor-client-v2/` | JDK 19 | Conecta em `127.0.0.1:43594` no teste local |
@@ -28,7 +29,7 @@ pacote ativo. Não versionar cache, saves, volumes, credenciais ou logs.
    Configurações pessoais ficam nos arquivos locais ignorados pelo Git.
 2. Ligar o Docker Desktop e, em `drynor-world-server/`, executar
    `docker compose -f docker-compose.local.yml up -d --wait`. Isso inicia
-   apenas MongoDB; preserva seus dados no volume Docker.
+   MongoDB e PostgreSQL no projeto existente `drynor-local`; preserva os volumes originais. O Compose da API inclui esse mesmo arquivo, sem criar outro projeto.
 3. Com JDK 26, construir **um projeto Gradle por vez**: `gradlew.bat installDist`
    no world e no lobby. O composite build compila o core necessário.
 4. Iniciar o lobby por `drynor-lobby-server/start.bat` ou pela tarefa Gradle

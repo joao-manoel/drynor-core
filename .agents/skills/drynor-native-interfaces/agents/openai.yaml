@@ -1,0 +1,4 @@
+interface:
+  display_name: "Drynor Native Interfaces"
+  short_description: "Cria interfaces nativas no padrão visual do Drynor"
+  default_prompt: "Use $drynor-native-interfaces para criar uma interface nativa do Drynor seguindo a referência visual e validar seus botões e layout."
