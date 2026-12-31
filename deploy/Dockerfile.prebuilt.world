@@ -1,0 +1,12 @@
+ARG JRE_IMAGE=eclipse-temurin:26-jre
+FROM ${JRE_IMAGE}
+ARG SOURCE_COMMIT
+ARG CORE_COMMIT
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT drynor.core-revision=$CORE_COMMIT
+WORKDIR /app
+COPY world-server.jar /opt/drynor/world-server.jar
+COPY gameplay.tar /opt/drynor/gameplay.tar
+COPY cache-patch.jar /opt/drynor/cache-patch.jar
+ENV DRYNOR_CACHE_BUILD=false
+EXPOSE 43595 43596
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "--enable-final-field-mutation=ALL-UNNAMED", "-Xms512m", "-Xmx2g", "-jar", "/opt/drynor/world-server.jar"]

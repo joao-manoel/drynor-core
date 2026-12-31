@@ -1,0 +1,11 @@
+ARG JRE_IMAGE=eclipse-temurin:26-jre
+FROM ${JRE_IMAGE}
+ARG SOURCE_COMMIT
+ARG CORE_COMMIT
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT drynor.core-revision=$CORE_COMMIT
+WORKDIR /app
+COPY lobby /opt/drynor/lobby
+RUN chmod +x /opt/drynor/lobby/bin/drynor-lobby-server
+ENV DRYNOR_CACHE_BUILD=false
+EXPOSE 43594 4040 4041
+ENTRYPOINT ["/bin/sh", "/opt/drynor/lobby/bin/drynor-lobby-server"]
