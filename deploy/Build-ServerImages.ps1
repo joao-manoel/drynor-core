@@ -42,7 +42,7 @@ foreach ($candidate in $candidates) {
 if (!$jdk) { throw 'Configure a JDK 26 installation before building.' }
 $inputs = @(
     @{ directory=$core; paths=@('modern-core/src','legacy-compat/src','cs2/src','buildSrc/src','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle','deploy/Build-ServerImages.ps1','deploy/Dockerfile.prebuilt.world','deploy/Dockerfile.prebuilt.lobby','deploy/CacheScriptPatch.kt') },
-    @{ directory=$world; paths=@('src','plugins','data','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle') },
+    @{ directory=$world; paths=@('src','plugins','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle') },
     @{ directory=$lobby; paths=@('src','build.gradle.kts','settings.gradle.kts','gradle.properties','gradle') },
     @{ directory=$cache; paths=@('gamevals') }
 )
